@@ -1,0 +1,119 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.jetbrains.kotlin.android)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+}
+
+val localProperties = rootProject.file("local.properties").let { file ->
+    if (file.exists()) {
+        file.readLines().mapNotNull { line ->
+             val trimmed = line.trim()
+             if (trimmed.isEmpty() || trimmed.startsWith("#")) return@mapNotNull null
+             val parts = trimmed.split("=", limit = 2)
+             if (parts.size >= 2) parts[0].trim() to parts[1].trim() else null
+        }.toMap()
+    } else {
+        emptyMap()
+    }
+}
+
+android {
+    namespace = "com.apprerum.creditcardtracker"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.djay.cardyoz"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 2
+        versionName = "2.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        vectorDrawables {
+            useSupportLibrary = true
+        }
+        
+
+
+        val admobAppId = localProperties["ADMOB_APP_ID"] ?: ""
+        val admobBannerIdProd = localProperties["ADMOB_BANNER_ID_PROD"] ?: ""
+        val admobBannerIdTest = localProperties["ADMOB_BANNER_ID_TEST"] ?: ""
+
+        manifestPlaceholders["ADMOB_APP_ID"] = admobAppId
+        buildConfigField("String", "ADMOB_BANNER_ID_PROD", "\"$admobBannerIdProd\"")
+        buildConfigField("String", "ADMOB_BANNER_ID_TEST", "\"$admobBannerIdTest\"")
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+    kotlinOptions {
+        jvmTarget = "1.8"
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    composeOptions {
+        kotlinCompilerExtensionVersion = "1.5.14"
+    }
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+}
+
+dependencies {
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.ui)
+    implementation(libs.androidx.ui.graphics)
+    implementation(libs.androidx.ui.tooling.preview)
+    implementation(libs.androidx.material3)
+    implementation(libs.androidx.material.icons.extended)
+    implementation(libs.androidx.navigation.compose)
+    
+    // Room
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
+
+    // Hilt
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
+
+    // WorkManager
+    implementation(libs.work.runtime.ktx)
+
+    // Accompanist (Permissions)
+    implementation(libs.accompanist.permissions)
+
+    // AdMob
+    implementation(libs.play.services.ads)
+
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.ui.test.junit4)
+    debugImplementation(libs.androidx.ui.tooling)
+    debugImplementation(libs.androidx.ui.test.manifest)
+}
