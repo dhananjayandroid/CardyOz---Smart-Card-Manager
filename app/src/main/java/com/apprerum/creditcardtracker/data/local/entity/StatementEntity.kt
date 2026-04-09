@@ -8,6 +8,7 @@ data class StatementEntity(
     @PrimaryKey
     val uniqueKey: String, // cardUniqueKey_dueDateMillis
     val cardUniqueKey: String,
+    val statementDate: Long = System.currentTimeMillis(),
     val dueDate: Long,
     val totalAmountDue: Double,
     val minimumAmountDue: Double? = null,

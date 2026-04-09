@@ -1,12 +1,6 @@
 package com.apprerum.creditcardtracker
 
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -24,13 +18,23 @@ import dagger.hilt.android.AndroidEntryPoint
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.apprerum.creditcardtracker.data.local.PreferencesManager
+import com.apprerum.creditcardtracker.data.repository.AppRepository
+import com.apprerum.creditcardtracker.domain.sms.SmsParser
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     
     @Inject
     lateinit var preferencesManager: PreferencesManager
+
+    @Inject
+    lateinit var repository: AppRepository
+
+    @Inject
+    lateinit var smsParser: SmsParser
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,12 +44,18 @@ class MainActivity : ComponentActivity() {
             Manifest.permission.READ_SMS
         ) == PackageManager.PERMISSION_GRANTED
 
-        val prefs = getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-        val isFirstLaunch = prefs.getBoolean("first_launch", true)
+        val shouldRequireRescan = runBlocking {
+            preferencesManager.isInitialSmsImportCompleted() && repository.shouldRequireInitialRescan()
+        }
+        if (shouldRequireRescan) {
+            preferencesManager.setInitialSmsImportCompleted(false)
+        }
 
-        val startDestination = if (!hasPermission || isFirstLaunch) {
-            // Mark as not first launch anymore
-            prefs.edit().putBoolean("first_launch", false).apply()
+        if (hasPermission && preferencesManager.isInitialSmsImportCompleted()) {
+            runBlocking { smsParser.reconcileUnlinkedPayments() }
+        }
+
+        val startDestination = if (!hasPermission || !preferencesManager.isInitialSmsImportCompleted()) {
             Screen.Permission.route
         } else {
             Screen.Dashboard.route
@@ -71,7 +81,22 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun checkAndTriggerSync() {
-        val lastSync = kotlinx.coroutines.runBlocking { preferencesManager.lastSmsSyncTime.first() }
+        val hasSmsPermission = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.READ_SMS
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (!hasSmsPermission || !preferencesManager.isInitialSmsImportCompleted()) {
+            return
+        }
+
+        val shouldRequireRescan = runBlocking { repository.shouldRequireInitialRescan() }
+        if (shouldRequireRescan) {
+            preferencesManager.setInitialSmsImportCompleted(false)
+            return
+        }
+
+        val lastSync = runBlocking { preferencesManager.lastSmsSyncTime.first() }
         val currentTime = System.currentTimeMillis()
         
         // If last sync was null (never synced) or > 5 minutes ago

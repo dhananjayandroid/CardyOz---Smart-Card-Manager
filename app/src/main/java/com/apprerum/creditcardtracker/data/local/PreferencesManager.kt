@@ -44,8 +44,27 @@ class PreferencesManager @Inject constructor(
     private val _lastSmsSyncTime = MutableStateFlow<Long?>(prefs.getLong("last_sms_sync_time", 0).let { if (it == 0L) null else it })
     val lastSmsSyncTime: StateFlow<Long?> = _lastSmsSyncTime.asStateFlow()
 
+    private val _isInitialSmsImportCompleted = MutableStateFlow(getInitialSmsImportCompleted())
+    val isInitialSmsImportCompleted: StateFlow<Boolean> = _isInitialSmsImportCompleted.asStateFlow()
+
     fun updateLastSmsSyncTime(timestamp: Long) {
         prefs.edit().putLong("last_sms_sync_time", timestamp).apply()
         _lastSmsSyncTime.value = timestamp
+    }
+
+    fun isInitialSmsImportCompleted(): Boolean = _isInitialSmsImportCompleted.value
+
+    fun setInitialSmsImportCompleted(completed: Boolean) {
+        prefs.edit().putBoolean("initial_sms_import_completed", completed).apply()
+        _isInitialSmsImportCompleted.value = completed
+    }
+
+    private fun getInitialSmsImportCompleted(): Boolean {
+        if (prefs.contains("initial_sms_import_completed")) {
+            return prefs.getBoolean("initial_sms_import_completed", false)
+        }
+
+        // Treat users with an existing sync timestamp as already onboarded.
+        return prefs.getLong("last_sms_sync_time", 0L) != 0L
     }
 }

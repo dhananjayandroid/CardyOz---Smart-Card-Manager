@@ -1,7 +1,10 @@
 package com.apprerum.creditcardtracker.worker
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -33,6 +36,16 @@ class SmsSyncWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         return try {
+            val hasSmsPermission = ContextCompat.checkSelfPermission(
+                applicationContext,
+                Manifest.permission.READ_SMS
+            ) == PackageManager.PERMISSION_GRANTED
+
+            if (!hasSmsPermission || !preferencesManager.isInitialSmsImportCompleted()) {
+                Log.d(TAG, "Skipping SMS sync until permission is granted and first import is completed")
+                return Result.success()
+            }
+
             Log.d(TAG, "Starting SMS Sync Worker")
             notificationHelper.showSyncNotification("Syncing...", "Checking for new transactions")
             
