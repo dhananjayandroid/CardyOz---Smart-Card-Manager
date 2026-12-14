@@ -87,7 +87,9 @@ Contributions are welcome! Please fork the repository and submit a pull request.
 
 ## 📄 License
 
-Copyright © 2025-26 AppRerum. All rights reserved.
+Licensed under the [MIT License](LICENSE).
+
+Copyright © 2025-2026 AppRerum.
 
 <hr>
 
