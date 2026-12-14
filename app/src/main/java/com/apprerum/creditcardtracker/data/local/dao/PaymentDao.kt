@@ -23,6 +23,9 @@ interface PaymentDao {
     @Query("SELECT * FROM payments WHERE statementKey = 'UNLINKED' AND isDismissed = 0 ORDER BY paymentDate DESC")
     fun getUnlinkedPayments(): Flow<List<PaymentEntity>>
 
+    @Query("SELECT * FROM payments WHERE statementKey = 'UNLINKED' AND isDismissed = 0 ORDER BY paymentDate DESC")
+    suspend fun getUnlinkedPaymentsNow(): List<PaymentEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPayment(payment: PaymentEntity)
 

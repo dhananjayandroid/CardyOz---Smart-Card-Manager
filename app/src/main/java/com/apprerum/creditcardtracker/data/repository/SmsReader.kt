@@ -16,15 +16,21 @@ class SmsReader @Inject constructor(
         val date: Long
     )
 
+    fun getAllInboxSms(): List<SmsData> = getInboxSmsFrom(null)
+
     fun getSmsReceivedAfter(timestamp: Long): List<SmsData> {
+        return getInboxSmsFrom(timestamp)
+    }
+
+    private fun getInboxSmsFrom(startTimestamp: Long?): List<SmsData> {
         val smsList = mutableListOf<SmsData>()
         val projection = arrayOf(
             Telephony.Sms.ADDRESS,
             Telephony.Sms.BODY,
             Telephony.Sms.DATE
         )
-        val selection = "${Telephony.Sms.DATE} > ?"
-        val selectionArgs = arrayOf(timestamp.toString())
+        val selection = startTimestamp?.let { "${Telephony.Sms.DATE} >= ?" }
+        val selectionArgs = startTimestamp?.let { arrayOf(it.toString()) }
         val sortOrder = "${Telephony.Sms.DATE} ASC"
 
         try {

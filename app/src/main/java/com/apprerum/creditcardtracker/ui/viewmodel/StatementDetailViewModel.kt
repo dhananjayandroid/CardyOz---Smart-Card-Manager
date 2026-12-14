@@ -5,14 +5,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.apprerum.creditcardtracker.data.local.entity.CreditCardEntity
 import com.apprerum.creditcardtracker.data.local.entity.PaymentEntity
-import com.apprerum.creditcardtracker.data.local.entity.SmsEntity
 import com.apprerum.creditcardtracker.data.local.entity.StatementEntity
 import com.apprerum.creditcardtracker.data.repository.AppRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -68,8 +69,53 @@ class StatementDetailViewModel @Inject constructor(
     val payments: StateFlow<List<PaymentEntity>> = repository.getPaymentsByStatement(statementId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val smsList: StateFlow<List<SmsEntity>> = repository.getSmsByStatement(statementId)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val smsList: StateFlow<List<StatementDetailSmsItem>> = combine(
+        repository.getSmsByStatement(statementId),
+        repository.getPaymentsByStatement(statementId)
+    ) { statementSms, payments ->
+        val paymentSignatures = payments.mapNotNull { payment ->
+            payment.smsBody
+                ?.takeUnless { it.isBlank() || it == "Manual Payment" }
+                ?.let { SmsSignature(payment.paymentDate, it) }
+        }.toSet()
+
+        val statementSignatures = statementSms.map { sms -> SmsSignature(sms.date, sms.body) }.toSet()
+
+        val statementItems = statementSms.map { sms ->
+            val signature = SmsSignature(sms.date, sms.body)
+            StatementDetailSmsItem(
+                id = sms.uniqueKey,
+                address = sms.address,
+                body = sms.body,
+                date = sms.date,
+                type = if (signature in paymentSignatures) {
+                    StatementDetailSmsType.PAYMENT
+                } else {
+                    StatementDetailSmsType.STATEMENT
+                }
+            )
+        }
+
+        val paymentItems = payments.mapNotNull { payment ->
+            val smsBody = payment.smsBody
+                ?.takeUnless { it.isBlank() || it == "Manual Payment" }
+                ?: return@mapNotNull null
+            val signature = SmsSignature(payment.paymentDate, smsBody)
+            if (signature in statementSignatures) {
+                return@mapNotNull null
+            }
+
+            StatementDetailSmsItem(
+                id = "payment-${payment.id}-${payment.paymentDate}",
+                address = "Payment alert",
+                body = smsBody,
+                date = payment.paymentDate,
+                type = StatementDetailSmsType.PAYMENT
+            )
+        }
+
+        (statementItems + paymentItems).sortedByDescending { it.date }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun markAsPaid() {
         viewModelScope.launch {
@@ -103,3 +149,21 @@ class StatementDetailViewModel @Inject constructor(
         }
     }
 }
+
+data class StatementDetailSmsItem(
+    val id: String,
+    val address: String,
+    val body: String,
+    val date: Long,
+    val type: StatementDetailSmsType
+)
+
+enum class StatementDetailSmsType {
+    STATEMENT,
+    PAYMENT
+}
+
+private data class SmsSignature(
+    val date: Long,
+    val body: String
+)

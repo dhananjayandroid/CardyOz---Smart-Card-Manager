@@ -2,11 +2,13 @@ package com.apprerum.creditcardtracker.data.repository
 
 import com.apprerum.creditcardtracker.data.local.dao.BankDao
 import com.apprerum.creditcardtracker.data.local.dao.CreditCardDao
+import com.apprerum.creditcardtracker.data.local.dao.InitialSyncSmsDao
 import com.apprerum.creditcardtracker.data.local.dao.PaymentDao
 import com.apprerum.creditcardtracker.data.local.dao.SmsDao
 import com.apprerum.creditcardtracker.data.local.dao.StatementDao
 import com.apprerum.creditcardtracker.data.local.entity.BankEntity
 import com.apprerum.creditcardtracker.data.local.entity.CreditCardEntity
+import com.apprerum.creditcardtracker.data.local.entity.InitialSyncSmsEntity
 import com.apprerum.creditcardtracker.data.local.entity.PaymentEntity
 import com.apprerum.creditcardtracker.data.local.entity.SmsEntity
 import com.apprerum.creditcardtracker.data.local.entity.StatementEntity
@@ -20,7 +22,8 @@ class AppRepository @Inject constructor(
     private val creditCardDao: CreditCardDao,
     private val statementDao: StatementDao,
     private val paymentDao: PaymentDao,
-    private val smsDao: SmsDao
+    private val smsDao: SmsDao,
+    private val initialSyncSmsDao: InitialSyncSmsDao
 ) {
     // Banks
     fun getAllBanks(): Flow<List<BankEntity>> = bankDao.getAllBanks()
@@ -51,6 +54,7 @@ class AppRepository @Inject constructor(
     fun getPaymentsByStatement(statementKey: String): Flow<List<PaymentEntity>> = paymentDao.getPaymentsByStatement(statementKey)
     suspend fun getPaymentsForStatement(statementKey: String): List<PaymentEntity> = paymentDao.getPaymentsForStatement(statementKey)
     fun getUnlinkedPayments(): Flow<List<PaymentEntity>> = paymentDao.getUnlinkedPayments()
+    suspend fun getUnlinkedPaymentsNow(): List<PaymentEntity> = paymentDao.getUnlinkedPaymentsNow()
     suspend fun insertPayment(payment: PaymentEntity) = paymentDao.insertPayment(payment)
     suspend fun updatePayment(payment: PaymentEntity) = paymentDao.updatePayment(payment)
     suspend fun deletePayment(payment: PaymentEntity) = paymentDao.deletePayment(payment)
@@ -62,4 +66,17 @@ class AppRepository @Inject constructor(
     suspend fun getSmsForStatement(statementKey: String): List<SmsEntity> = smsDao.getSmsForStatement(statementKey)
     suspend fun insertSms(sms: SmsEntity) = smsDao.insertSms(sms)
     suspend fun deleteSms(sms: SmsEntity) = smsDao.deleteSms(sms)
+
+    // Initial sync SMS staging
+    suspend fun getInitialSyncSms(): List<InitialSyncSmsEntity> = initialSyncSmsDao.getAll()
+    suspend fun insertInitialSyncSms(records: List<InitialSyncSmsEntity>) = initialSyncSmsDao.insertAll(records)
+    suspend fun clearInitialSyncSms() = initialSyncSmsDao.clearAll()
+    suspend fun countInitialSyncSms(): Int = initialSyncSmsDao.countAll()
+    suspend fun countDetectedInitialSyncSms(): Int = initialSyncSmsDao.countDetected()
+
+    suspend fun shouldRequireInitialRescan(): Boolean {
+        val total = countInitialSyncSms()
+        if (total < 20) return false
+        return countDetectedInitialSyncSms() <= 1
+    }
 }

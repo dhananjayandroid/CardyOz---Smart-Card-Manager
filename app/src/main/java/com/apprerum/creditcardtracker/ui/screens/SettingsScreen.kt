@@ -2,7 +2,6 @@ package com.apprerum.creditcardtracker.ui.screens
 
 import androidx.compose.material.icons.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Help
-
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -40,7 +39,9 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material3.CircularProgressIndicator
 import com.apprerum.creditcardtracker.ui.navigation.Screen
 import com.apprerum.creditcardtracker.ui.theme.ThemeMode
 import androidx.compose.material3.AlertDialog
@@ -59,6 +60,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -73,11 +75,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.apprerum.creditcardtracker.BuildConfig
 import com.apprerum.creditcardtracker.ui.components.AppBar
 import com.apprerum.creditcardtracker.ui.theme.BackgroundDark
 
 import com.apprerum.creditcardtracker.ui.components.CommonCard
 import com.apprerum.creditcardtracker.ui.theme.TextSecondary
+import com.apprerum.creditcardtracker.ui.viewmodel.DebugImportUiState
 import com.apprerum.creditcardtracker.ui.viewmodel.SettingsViewModel
 
 @Suppress("DEPRECATION")
@@ -89,10 +93,33 @@ fun SettingsScreen(
     val context = LocalContext.current
     val isOfflineMode by viewModel.isOfflineMode.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
+    val debugImportState by viewModel.debugImportState.collectAsState()
     var showPremiumDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
     var showSupportDialog by remember { mutableStateOf(false) }
     var showComingSoonDialog by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(debugImportState) {
+        when (val state = debugImportState) {
+            is DebugImportUiState.Success -> {
+                android.widget.Toast.makeText(
+                    context,
+                    "Imported ${state.total} fixture SMS, ${state.statements} statements, ${state.payments} payments",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+                viewModel.resetDebugImportState()
+            }
+            is DebugImportUiState.Error -> {
+                android.widget.Toast.makeText(
+                    context,
+                    state.message,
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+                viewModel.resetDebugImportState()
+            }
+            else -> Unit
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -285,6 +312,48 @@ fun SettingsScreen(
                         navController.navigate(Screen.WebView.createRoute(encodedUrl, "Terms of Service"))
                     }
                 )
+            }
+
+            if (BuildConfig.DEBUG) {
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Text(
+                    text = "Debug Tools",
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(bottom = 8.dp, start = 4.dp)
+                )
+                SettingsCard {
+                    SettingsItem(
+                        icon = Icons.Default.Storage,
+                        title = "Import SMS Fixture",
+                        subtitle = when (debugImportState) {
+                            DebugImportUiState.Importing -> "Rebuilding database from bundled real-SMS fixture..."
+                            else -> "Reset the local database and seed it from the captured SMS corpus."
+                        },
+                        trailing = {
+                            if (debugImportState is DebugImportUiState.Importing) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Default.ArrowForwardIos,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        },
+                        onClick = {
+                            if (debugImportState !is DebugImportUiState.Importing) {
+                                viewModel.importDebugSmsFixture()
+                            }
+                        }
+                    )
+                }
             }
             
             Spacer(modifier = Modifier.height(24.dp))

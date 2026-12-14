@@ -1,3 +1,18 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
 # Gradle files
 .gradle/
 build/
@@ -12,6 +27,7 @@ local.properties
 captures/
 .externalNativeBuild/
 .cxx/
+/app/release/
 *.aab
 *.apk
 output-metadata.json
@@ -32,3 +48,21 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Private local SMS corpora and scratch files
+SMS.txt
+/1775029238620
+/tmp/
+/build_errors.txt
+/build_log.txt
+/build_out.txt
+/compile_out.txt
+app/src/test/resources/real_device_sms.json
+app/src/test/resources/real_device_sms.tsv
+app/src/test/resources/real_device_sms_expectations.tsv
+app/src/test/resources/initial_sync_sms_corpus.tsv
+app/src/test/resources/initial_sync_sms_expectations.tsv
+app/src/test/java/com/apprerum/creditcardtracker/domain/sms/SmsParserTest.kt
+app/src/test/java/com/apprerum/creditcardtracker/domain/sms/SmsParserRealDeviceCorpusTest.kt
+app/src/test/java/com/apprerum/creditcardtracker/domain/sms/SmsParserInitialSyncCorpusTest.kt
+app/src/debug/assets/fixtures/initial_sync_sms_corpus.tsv
