@@ -1,8 +1,8 @@
 # CardyOz - Smart Credit Card Manager
 
-**Never miss a credit card payment again.**
+CardyOz is an Android app that reads credit card SMS from supported Indian banks to track statements, payments, and due dates.
 
-CardyOz is a privacy-focused, automated credit card manager for Android. It intelligently parses transaction and statement SMS messages to track your spending and payment due dates without requiring any manual entry.
+[Get CardyOz on Google Play](https://play.google.com/store/apps/details?id=com.djay.cardyoz) · [Latest release notes](https://github.com/dhananjayandroid/CardyOz---Smart-Card-Manager/releases/latest)
 
 <p align="center">
   <img src="https://github.com/dhananjayandroid/CardyOz---Smart-Card-Manager/blob/main/cardyoz-logo.png" alt="CardyOz Banner" width="100%"/>
@@ -27,10 +27,12 @@ CardyOz is a privacy-focused, automated credit card manager for Android. It inte
 - **Unlinked Payments**: Identifies payments even if the statement hasn't arrived yet.
 - **Status Indicators**: Clear visual indicators for Paid, Unpaid, and Overdue statements.
 
-### 🔒 Privacy First
-- **Offline Only**: All processing happens locally on your device using Android's Room Database.
-- **No Data Collection**: Your financial data never leaves your phone.
-- **Permissions**: Only requests READ_SMS permission to function.
+## Privacy and permissions
+
+- CardyOz parses SMS on the device and stores statement and payment data, including some SMS text, in a local Room database.
+- The app requests SMS access to read relevant messages and receive new ones. It also requests permission to show notifications on Android 13 and later.
+- Android backup and device transfer can include the app database and preferences, depending on device settings.
+- The app uses Google AdMob for ads, which requires network access. [Google's privacy policy](https://policies.google.com/privacy) describes how Google handles data.
 
 ## 🛠️ Tech Stack
 
@@ -59,31 +61,21 @@ Built with modern Android development standards:
 - IDFC First Bank
 - And many more...
 
-## 💻 Setup & Installation
+## Build and run
 
-1.  **Clone the repository**:
-    ```bash
-    git clone https://github.com/dhananjayandroid/CardyOz---Smart-Card-Manager.git
-    ```
+Use JDK 17 and Android SDK Platform 36. Open the repository in Android Studio and run the `debug` variant, or build it with the included Gradle wrapper.
 
-2.  **Open in Android Studio**:
-    Open the project folder in the latest version of Android Studio.
+```sh
+./gradlew :app:assembleDebug
+```
 
-3.  **Configure Secrets**:
-    Create a `local.properties` file in the root directory if it doesn't exist. Add your AdMob keys (or leave blank for debug/test ids):
-    ```properties
-    ADMOB_APP_ID=your-admob-app-id
-    ADMOB_BANNER_ID_PROD=your-prod-banner-id
-    ADMOB_BANNER_ID_TEST=your-test-banner-id
-    ```
+On Windows, run `gradlew.bat :app:assembleDebug`. Debug builds use Google's demo AdMob app and banner IDs by default. For a production build with ads, set `ADMOB_APP_ID` and `ADMOB_BANNER_ID_PROD` in your untracked `local.properties`.
 
-4.  **Build & Run**:
-    Run the app on an emulator or physical device.
-    > **Note**: For SMS parsing to work on an emulator, you must mimic SMS messages using the emulator's extended controls.
+Use the Android Emulator's SMS controls to send a made-up message when testing SMS import.
 
-## 🤝 Contributing
+## Contributing
 
-Contributions are welcome! Please fork the repository and submit a pull request.
+Use [GitHub Issues](https://github.com/dhananjayandroid/CardyOz---Smart-Card-Manager/issues) for bugs and feature requests. Include the app version, Android version, and steps to reproduce. Use synthetic examples in all public issues, pull requests, and tests. Report issues involving private user data to support@apprerum.com.
 
 ## 📄 License
 

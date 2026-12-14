@@ -18,6 +18,8 @@ val localProperties = rootProject.file("local.properties").let { file ->
     }
 }
 
+val admobAppId = localProperties["ADMOB_APP_ID"].orEmpty()
+
 android {
     namespace = "com.apprerum.creditcardtracker"
     compileSdk = 36
@@ -26,8 +28,8 @@ android {
         applicationId = "com.djay.cardyoz"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 4
+        versionName = "4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -36,9 +38,9 @@ android {
         
 
 
-        val admobAppId = localProperties["ADMOB_APP_ID"] ?: ""
         val admobBannerIdProd = localProperties["ADMOB_BANNER_ID_PROD"] ?: ""
-        val admobBannerIdTest = localProperties["ADMOB_BANNER_ID_TEST"] ?: ""
+        val admobBannerIdTest = localProperties["ADMOB_BANNER_ID_TEST"].orEmpty()
+            .ifBlank { "ca-app-pub-3940256099942544/6300978111" }
 
         manifestPlaceholders["ADMOB_APP_ID"] = admobAppId
         buildConfigField("String", "ADMOB_BANNER_ID_PROD", "\"$admobBannerIdProd\"")
@@ -46,6 +48,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["ADMOB_APP_ID"] = admobAppId.ifBlank {
+                "ca-app-pub-3940256099942544~3347511713"
+            }
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
